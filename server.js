@@ -89,6 +89,18 @@ function validRoom(r) {
   return typeof r === 'string' && /^[a-zA-Z0-9-]{4,64}$/.test(r);
 }
 
+// الكود ممكن ييجي كود بس، أو لينك كامل، أو آخر جزء من اللينك - بناخد آخر جزء
+function normRoom(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) {
+    try { s = new URL(s).pathname; } catch { /* */ }
+  }
+  const parts = s.split('/').filter(Boolean);
+  if (parts.length) s = parts[parts.length - 1];
+  return s;
+}
+
 // تاريخ السحب بيتكتب زي ما هو في الإعدادات، ولو مش متظبط بنقول «هيتعلن»
 function dateText(raw) {
   if (!raw) return 'to be announced';
@@ -288,7 +300,7 @@ const server = createServer(async (req, res) => {
         return;
       }
       const body = await readBody(req);
-      const room = validRoom(body.room) ? body.room : newRoomId();
+      const room = validRoom(body.room) ? normRoom(body.room) : newRoomId();
       json(res, 200, { room, link: origin(req) + '/w/' + room });
       return;
     }
@@ -300,7 +312,7 @@ const server = createServer(async (req, res) => {
         return;
       }
       const body = await readBody(req);
-      const room = body.room;
+      const room = normRoom(body.room);
       if (!validRoom(room)) {
         json(res, 400, { error: 'اسم الغرفة غلط' });
         return;
@@ -316,7 +328,7 @@ const server = createServer(async (req, res) => {
         return;
       }
       const body = await readBody(req);
-      const room = body.room;
+      const room = normRoom(body.room);
       const text = String(body.text || '').trim().slice(0, 500);
       const target = body.target ? String(body.target) : null;
       if (!validRoom(room) || !text) {
@@ -334,7 +346,7 @@ const server = createServer(async (req, res) => {
         json(res, 401, { error: 'مش مسجل دخول' });
         return;
       }
-      const room = url.searchParams.get('room') || '';
+      const room = normRoom(url.searchParams.get('code') || url.searchParams.get('room'));
       let n = 0;
       for (const l of listeners.values()) if (l.room === room) n++;
       json(res, 200, { viewers: n, entries: countEntries(room) });
@@ -343,7 +355,7 @@ const server = createServer(async (req, res) => {
 
     // ---- بيانات السحب (السعر والتاريخ ومكان إعلان الفايزين) ----
     if (method === 'GET' && path === '/api/draw') {
-      const room = url.searchParams.get('room') || '';
+      const room = normRoom(url.searchParams.get('code') || url.searchParams.get('room'));
       json(res, 200, Object.assign(drawInfo(), { entries: validRoom(room) ? countEntries(room) : 0 }));
       return;
     }
@@ -351,7 +363,7 @@ const server = createServer(async (req, res) => {
     // ---- الدخول في السحب (من غير كاميرا خالص) ----
     if (method === 'POST' && path === '/api/enter') {
       const body = await readBody(req);
-      const room = body.room;
+      const room = normRoom(body.room);
       const name = String(body.name || '').trim().slice(0, 60);
       if (!validRoom(room)) {
         json(res, 400, { error: 'اللينك مش صحيح', code: 'bad_link' });
@@ -379,7 +391,7 @@ const server = createServer(async (req, res) => {
 
     // ---- انضمام الشخص اللي فتح اللينك ----
     if (method === 'GET' && path === '/api/join') {
-      const room = url.searchParams.get('room') || '';
+      const room = normRoom(url.searchParams.get('code') || url.searchParams.get('room'));
       if (!validRoom(room)) {
         json(res, 400, { error: 'اللينك مش صحيح', code: 'bad_link' });
         return;
