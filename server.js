@@ -246,8 +246,28 @@ const server = createServer(async (req, res) => {
       if (!(await serveFile(res, VENDOR))) json(res, 500, { error: 'مكتبة العميل مش موجودة. شغّل npm install' });
       return;
     }
+    // تطبيق الأندرويد: تحميل مباشر
+    if (method === 'GET' && (path === '/app/jawaez.apk' || path === '/app/')) {
+      try {
+        const buf = readFileSync(join(PUBLIC, 'app', 'jawaez.apk'));
+        res.writeHead(200, {
+          'Content-Type': 'application/vnd.android.package-archive',
+          'Content-Disposition': 'attachment; filename="jawaez.apk"',
+          'Content-Length': buf.length,
+          'Cache-Control': 'public, max-age=3600',
+        });
+        res.end(buf);
+      } catch {
+        json(res, 404, { error: 'الملف مش موجود' });
+      }
+      return;
+    }
+
+    // لينك الشخص: صفحة تحميل التطبيق، والويب على /w/<code>/web
     if (method === 'GET' && path.startsWith('/w/')) {
-      if (!(await serveFile(res, join(PUBLIC, 'watch.html')))) json(res, 404, { error: 'الصفحة مش موجودة' });
+      const isWeb = /^\/w\/[^/]+\/web\/?$/.test(path);
+      const file = isWeb ? 'watch.html' : 'download.html';
+      if (!(await serveFile(res, join(PUBLIC, file)))) json(res, 404, { error: 'الصفحة مش موجودة' });
       return;
     }
     if (method === 'GET' && /^\/(style\.css|watch\.js|admin\.js|favicon\.ico)$/.test(path)) {
