@@ -246,6 +246,18 @@ const server = createServer(async (req, res) => {
       if (!(await serveFile(res, VENDOR))) json(res, 500, { error: 'مكتبة العميل مش موجودة. شغّل npm install' });
       return;
     }
+    // ربط تطبيق الأندرويد بالدومين (App Links)
+    if (method === 'GET' && path === '/.well-known/assetlinks.json') {
+      try {
+        const buf = readFileSync(join(PUBLIC, '.well-known', 'assetlinks.json'));
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+        res.end(buf);
+      } catch {
+        json(res, 404, { error: 'not found' });
+      }
+      return;
+    }
+
     // تطبيق الأندرويد: تحميل مباشر
     if (method === 'GET' && (path === '/app/jawaez.apk' || path === '/app/')) {
       try {
