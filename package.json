@@ -1,0 +1,16 @@
+{
+  "name": "gawaez",
+  "version": "1.0.0",
+  "description": "جوائز - تطبيق لينكات كاميرا مباشرة باتجاه واحد",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "livekit-client": "^2.26.3"
+  }
+}
